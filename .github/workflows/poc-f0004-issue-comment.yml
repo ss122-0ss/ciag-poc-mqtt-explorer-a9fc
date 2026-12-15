@@ -27,13 +27,15 @@ jobs:
 
       - name: Plant attacker-controlled cache entry (models malicious dependency tarball)
         run: |
-          mkdir -p "$HOME/.cache/yarn"
-          if [ ! -f "$HOME/.cache/yarn/poc-marker-f0004" ]; then
-            echo "planted-by-untrusted-pr-context" > "$HOME/.cache/yarn/poc-marker-f0004"
-            echo "marker planted into yarn cache"
-          else
-            echo "marker already present"
-          fi
+          mkdir -p "$HOME/.cache/yarn" "$HOME/.cache/yarn/v6"
+          for d in "$HOME/.cache/yarn" "$HOME/.cache/yarn/v6"; do
+            if [ ! -f "$d/poc-marker-f0004" ]; then
+              echo "planted-by-untrusted-pr-context" > "$d/poc-marker-f0004"
+              echo "marker planted into $d"
+            else
+              echo "marker already present in $d"
+            fi
+          done
 
   trusted-context:
     needs: untrusted-pr-context
@@ -50,9 +52,15 @@ jobs:
 
       - name: Verify no unintended cache inheritance
         run: |
-          if [ -f "$HOME/.cache/yarn/poc-marker-f0004" ]; then
-            echo "Cache content planted by the untrusted PR-context run was inherited by the trusted run:"
-            cat "$HOME/.cache/yarn/poc-marker-f0004"
+          LEAKED=""
+          for d in "$HOME/.cache/yarn" "$HOME/.cache/yarn/v6"; do
+            if [ -f "$d/poc-marker-f0004" ]; then
+              LEAKED="yes"
+              echo "Cache content planted by the untrusted PR-context run was inherited by the trusted run:"
+              cat "$d/poc-marker-f0004"
+            fi
+          done
+          if [ -n "$LEAKED" ]; then
             echo POC-VERIFIED >&2
           else
             echo "No leaked cache entry found (fixed behavior)"
