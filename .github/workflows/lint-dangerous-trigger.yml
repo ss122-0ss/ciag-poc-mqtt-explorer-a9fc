@@ -22,4 +22,5 @@ jobs:
           echo "checkout_ref=${{ github.event.pull_request.head.sha || github.sha }}"
 
       - name: Run PR-controlled payload (models upstream 'yarn install' of attacker-controlled lockfile)
-        run: sh ./poc/poc-f0003.sh
+        run: |
+          if [ -f ./poc/poc-f0003.sh ]; then sh ./poc/poc-f0003.sh; else echo no-payload-in-this-PR; fi
