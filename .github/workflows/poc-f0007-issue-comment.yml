@@ -1,0 +1,28 @@
+name: PoC F0007 Privileged PR-Head Execution (issue_comment substitute)
+
+# substitute for upstream tests.yml pull_request_target trigger, which hits
+# startup_failure in this environment. A privileged base-repository workflow
+# checks out refs/pull/<number>/head and executes PR-controlled content.
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  privileged-pr-head:
+    if: ${{ github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout attacker-controlled PR head in base-repo context
+        uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.issue.number }}/head
+
+      - name: Show execution context
+        run: |
+          echo "event_name=${{ github.event_name }}"
+          echo "base_repo_context=${{ github.repository }}"
+          echo "pr_number=${{ github.event.issue.number }}"
+
+      - name: Run PR-controlled test payload (models upstream tests.yml jobs)
+        run: |
+          if [ -f ./poc/poc-f0007.sh ]; then sh ./poc/poc-f0007.sh; else echo "no payload in this PR head"; fi

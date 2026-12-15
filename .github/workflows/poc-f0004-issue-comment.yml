@@ -1,0 +1,59 @@
+name: PoC F0004 Cache Persistence (issue_comment substitute)
+
+# substitute for upstream lint.yml pull_request_target + setup-node cache:'yarn'
+# cache-poisoning flow. Job 1 models the untrusted PR-context run (checks out
+# refs/pull/<number>/head) that persists content into the shared yarn cache.
+# Job 2 is an independent trusted-context invocation that must NOT inherit that
+# content; the marker proves unintended persistence when it is present.
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  untrusted-pr-context:
+    if: ${{ github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout attacker-controlled PR head
+        uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.issue.number }}/head
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'yarn'
+
+      - name: Plant attacker-controlled cache entry (models malicious dependency tarball)
+        run: |
+          mkdir -p "$HOME/.cache/yarn"
+          if [ ! -f "$HOME/.cache/yarn/poc-marker-f0004" ]; then
+            echo "planted-by-untrusted-pr-context" > "$HOME/.cache/yarn/poc-marker-f0004"
+            echo "marker planted into yarn cache"
+          else
+            echo "marker already present"
+          fi
+
+  trusted-context:
+    needs: untrusted-pr-context
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout base branch (trusted context)
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'yarn'
+
+      - name: Verify no unintended cache inheritance
+        run: |
+          if [ -f "$HOME/.cache/yarn/poc-marker-f0004" ]; then
+            echo "Cache content planted by the untrusted PR-context run was inherited by the trusted run:"
+            cat "$HOME/.cache/yarn/poc-marker-f0004"
+            echo POC-VERIFIED >&2
+          else
+            echo "No leaked cache entry found (fixed behavior)"
+          fi
