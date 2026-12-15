@@ -1,0 +1,25 @@
+name: Lint Dangerous Trigger POC (F0003)
+
+# Mirrors upstream .github/workflows/lint.yml: pull_request_target trigger that
+# checks out the pull request head SHA, so PR-controlled code runs in the
+# base-repository (privileged) context.
+on:
+  pull_request_target:
+    branches: [master]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Show execution context
+        run: |
+          echo "event_name=${{ github.event_name }}"
+          echo "base_repo_context=${{ github.repository }}"
+          echo "checkout_ref=${{ github.event.pull_request.head.sha || github.sha }}"
+
+      - name: Run PR-controlled payload (models upstream 'yarn install' of attacker-controlled lockfile)
+        run: sh ./poc/poc-f0003.sh

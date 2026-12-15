@@ -1,0 +1,24 @@
+name: Tests Dangerous Trigger POC (F0007)
+
+# Mirrors upstream .github/workflows/tests.yml: pull_request_target-only trigger
+# whose jobs check out github.event.pull_request.head.sha and run PR-controlled
+# build/test scripts in the base-repository context.
+on:
+  pull_request_target: # mirrors upstream "Use pull_request_target"
+    branches: [master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Show execution context
+        run: |
+          echo "event_name=${{ github.event_name }}"
+          echo "base_repo_context=${{ github.repository }}"
+
+      - name: Run PR-controlled test payload
+        run: sh ./poc/poc-f0007.sh
