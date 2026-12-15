@@ -36,13 +36,15 @@ jobs:
           mkdir -p "$HOME/.cache/yarn" "$HOME/.cache/yarn/v6"
           echo "planted-by-untrusted-pr-context" > "$HOME/.cache/yarn/poc-marker-f0004"
           echo "planted-by-untrusted-pr-context" > "$HOME/.cache/yarn/v6/poc-marker-f0004"
+          mkdir -p artifact-stage
+          cp "$HOME/.cache/yarn/poc-marker-f0004" artifact-stage/poc-marker-f0004
           echo "marker planted into yarn cache paths"
 
       - name: Persist attacker-controlled state from untrusted context
         uses: actions/upload-artifact@v4
         with:
           name: poc-f0004-shared-state
-          path: ${{ env.HOME }}/.cache/yarn/poc-marker-f0004
+          path: artifact-stage/poc-marker-f0004
           if-no-files-found: error
           overwrite: true
 
